@@ -144,7 +144,8 @@ iqamah: { fajr: { after: 2 }, dhuhr: { time: "12:20" }, ... },
 jumuah: { enabled: true, khutbah: "12:30", iqamah: "12:45" },
 openStatus: {
   mode: "auto",            // "open" / "closed" force it, e.g. Ramadan or renovation
-  opensAt: "12:00",        // or "" to open opensBeforeDhuhr minutes before Dhuhr
+  opensAt: "",             // empty = open opensBeforeDhuhr minutes before the Dhuhr adhan; or a fixed time like "12:00"
+  opensBeforeDhuhr: 30,    // minutes before the Dhuhr adhan (Fridays: before the Jumu'ah khutbah)
   closesAfterIsha: 10,     // minutes after Isha iqamah
   extraHours: [ { days: [6, 0], from: "10:00", to: "12:00", label: "Weekend class" } ]
 }

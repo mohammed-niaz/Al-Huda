@@ -52,8 +52,8 @@ window.MASJID_CONFIG = {
   //       "closed" → always show CLOSED (e.g. renovation)
   openStatus: {
     mode: "auto",
-    opensAt: "12:00",                  // doors open at this time every day (set "" to use opensBeforeDhuhr instead)
-    opensBeforeDhuhr: 20,              // used only when opensAt is empty: N min before Dhuhr adhan
+    opensAt: "",                       // a fixed time every day, e.g. "12:00"; empty = use opensBeforeDhuhr
+    opensBeforeDhuhr: 30,              // doors open N min before the Dhuhr adhan (on Fridays: before the Jumu'ah khutbah)
     closesAfterIsha: 30,               // doors close N min after Isha iqamah
     // Extra open hours, days: 0=Sun … 5=Fri, 6=Sat
     extraHours: [
