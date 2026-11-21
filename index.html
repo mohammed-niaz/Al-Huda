@@ -320,6 +320,20 @@ body { padding-block: 12px; }
 .tabs.swap-hint .tab-swap { animation: swapnudge 2.2s ease-in-out infinite; }
 @keyframes swapnudge { 0%, 100% { transform: translateX(0); box-shadow: 0 0 0 0 rgba(217,170,88,0.0); } 50% { transform: translateX(2px); box-shadow: 0 0 0 5px rgba(217,170,88,0.14); } }
 .disc { margin-top: 12px; font-size: 0.85rem; color: var(--brass-hi); font-weight: 500; }
+/* Jumu'ah card: set apart from the daily rows, brighter on Friday itself */
+.jcard { margin-top: 0.875rem; padding: 0.875rem 1rem; border-radius: 1rem; border: 1px solid rgba(217,170,88,0.55); background: linear-gradient(180deg, rgba(217,170,88,0.12), rgba(217,170,88,0.04)); display: grid; gap: 0.5rem; }
+.jcard[hidden] { display: none; }
+.jcard.today { border-color: var(--brass); box-shadow: 0 0 0 1px rgba(217,170,88,0.35), 0 10px 30px -14px rgba(217,170,88,0.6); background: linear-gradient(180deg, rgba(217,170,88,0.22), rgba(217,170,88,0.08)); }
+.jc-top { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; }
+.jc-label { font-size: 0.68rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--brass); font-weight: 700; }
+.jc-when { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
+.jcard.today .jc-when { color: var(--ground); background: var(--brass); padding: 0.0625rem 0.5rem; border-radius: 0.375rem; letter-spacing: 0.08em; text-transform: uppercase; font-size: 0.68rem; font-weight: 700; }
+.jc-name { font-family: var(--font-display); font-weight: 600; font-size: 1.25rem; line-height: 1.1; }
+.jc-name .ar { font-family: var(--font-quran); color: var(--dim); font-weight: 400; font-size: 1.05rem; margin-left: 0.5rem; }
+.jc-times { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+.jc-times div { display: grid; gap: 0.125rem; padding: 0.5rem 0.75rem; border-radius: 0.75rem; background: rgba(10,31,34,0.45); border: 1px solid rgba(241,233,214,0.08); }
+.jc-times span { font-size: 0.68rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+.jc-times b { font-variant-numeric: tabular-nums; font-size: 1.45rem; color: var(--brass-hi); line-height: 1.1; }
 .disc:empty { display: none; }
 .tag.chg { background: none; color: var(--muted); font-weight: 600; box-shadow: inset 0 0 0 1px rgba(163,184,176,0.35); }
 td.t.big { font-size: 1.6rem; font-weight: 700; color: var(--brass-hi); }
@@ -649,6 +663,8 @@ body.screen .alert-panel, body.screen .alert-banner { display: none; }
             <tbody id="tbody"></tbody>
           </table>
         </div>
+        <!-- Jumu'ah: a weekly event, so its own card under the daily prayers ("At the Masjid" tab only) -->
+        <div class="jcard" id="t-jumuah" hidden></div>
         <div class="disc" id="t-disc"></div>
         <div class="source" id="t-note"></div>
       </section>
@@ -1008,6 +1024,22 @@ body.screen .alert-panel, body.screen .alert-banner { display: none; }
     $("vs-ar").textContent = v.arabic;
     $("vs-ref").textContent = `${v.surahEn} ${v.ref}`;
   }
+  // Jumu'ah card under "At the Masjid": the coming Friday; "Today" on Friday until its jama'ah is over, then next week
+  function renderJumuah(n) {
+    const el = $("t-jumuah");
+    if (!(C.jumuah && C.jumuah.enabled)) { el.hidden = true; return; }
+    const today = ymdOf(n);
+    let fri = today; while (weekday(fri) !== 5) fri = addDays(fri, 1);
+    if (fri === today && n >= addMin(zoned(fri, jumuahTimes(fri).iqamah), C.jamaahMinutes || 10)) fri = addDays(fri, 7);
+    const t = jumuahTimes(fri);
+    const days = Math.round((Date.parse(fri) - Date.parse(today)) / 86400000);
+    const when = days === 0 ? "Today" : days === 1 ? "Tomorrow" : days === 7 ? "Next Friday" : `This Friday · in ${days} days`;
+    el.className = "jcard" + (days === 0 ? " today" : "");
+    el.innerHTML = `<div class="jc-top"><span class="jc-label">Every Friday</span><span class="jc-when">${when}</span></div>
+      <div class="jc-name">Jumu'ah<span class="ar">الجمعة</span></div>
+      <div class="jc-times"><div><span>Khutbah</span><b>${t.khutbah}</b></div><div><span>Iqamah</span><b>${t.iqamah}</b></div></div>`;
+    el.hidden = false;
+  }
   // "At the Masjid": Dhuhr to Isha, iqamah first. "Prayer Times": all five with start and end of each window.
   function renderTable(n, st, tab) {
     const d = day(ymdOf(n)); if (!d) return;
@@ -1034,6 +1066,7 @@ body.screen .alert-panel, body.screen .alert-banner { display: none; }
       });
       if (!held.length) rows.push(`<tr class="none"><td colspan="3">No prayers performed today at the Masjid.</td></tr>`);
       $("t-disc").textContent = held.length ? "Note: these are the timings offered at the masjid (congregational prayers)." : "";
+      renderJumuah(n);
     } else {
       $("thead").innerHTML = `<tr><th>Prayer</th><th class="t">Adhan</th></tr>`;
       d.list.forEach((p, i) => {
@@ -1051,6 +1084,7 @@ body.screen .alert-panel, body.screen .alert-banner { display: none; }
         rows.push(`<tr class="jumuah"><td class="p">Jumu'ah<span class="ar">الجمعة</span><small>Friday · iqamah ${jumuahTimes(fri).iqamah}</small></td><td class="t iq big">${jumuahTimes(fri).khutbah}</td></tr>`);
       }
       $("t-disc").textContent = "";
+      $("t-jumuah").hidden = true;
     }
     $("tbody").innerHTML = rows.join("");
     $("t-note").innerHTML = d.src === "islamicfinder"
